@@ -483,6 +483,34 @@ def room_action():
             })
 
         # ----------------------------------
+        # お魚の上限数変更（1〜999、999は無制限）
+        # ----------------------------------
+
+        elif action == 'change_fish_limit':
+            try:
+                new_limit = int(data.get('fish_limit'))
+            except (TypeError, ValueError):
+                return jsonify({
+                    'status': 'error',
+                    'message': 'お魚の上限数は1〜999の整数で入力してください'
+                }), 400
+
+            if new_limit < 1 or new_limit > 999:
+                return jsonify({
+                    'status': 'error',
+                    'message': 'お魚の上限数は1〜999で指定してください'
+                }), 400
+
+            room_info['fish_limit'] = new_limit
+            db[room_id]['updated_at'] = _now().isoformat()
+
+            return jsonify({
+                'status': 'ok',
+                'action': 'change_fish_limit',
+                'fish_limit': new_limit
+            })
+
+        # ----------------------------------
         # 猫の追加禁止設定
         # ----------------------------------
 
