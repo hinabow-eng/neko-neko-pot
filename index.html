@@ -566,7 +566,7 @@
         <div class="form-group">
             <label>テーマカラー</label>
             <select id="inColor">
-                <option value="random">🎲 ランダム（標準）</option>
+                <option value="random">ランダム</option>
                 <option value="yellow">💛 イエロー</option>
                 <option value="mint">💚 ミントグリーン</option>
                 <option value="blue">💙 スカイブルー</option>
@@ -647,6 +647,18 @@
                             <input type="text" id="modalNewTheme" placeholder="新しいテーマ">
                             <button id="btnChangeTheme" type="button">変更</button>
                         </div>
+                    </div>
+                </details>
+
+                <details class="admin-section">
+                    <summary>🐟 お魚の上限数設定</summary>
+                    <div class="admin-section-content">
+                        <label for="modalFishLimit" style="font-size:0.8rem; font-weight:bold; display:block; text-align:left;">1日に使えるお魚の上限数</label>
+                        <div class="theme-edit-row">
+                            <input type="number" id="modalFishLimit" min="1" max="999" step="1" inputmode="numeric" placeholder="999">
+                            <button id="btnSaveFishLimit" type="button">保存</button>
+                        </div>
+                        <div style="font-size:0.75rem; color:#64748b; text-align:left;">1〜998匹で上限を設定できます。999を入力すると無制限になります。</div>
                     </div>
                 </details>
 
@@ -1870,6 +1882,43 @@
             } catch (err) { alert(err.message || '通信に失敗しました'); }
         });
 
+        document.getElementById('btnSaveFishLimit').addEventListener('click', async () => {
+            const code = modalCodeInput.value.trim();
+            const rawLimit = document.getElementById('modalFishLimit').value.trim();
+            const newLimit = Number(rawLimit);
+
+            if (!/^\d+$/.test(rawLimit) || !Number.isInteger(newLimit) || newLimit < 1 || newLimit > 999) {
+                alert('お魚の上限数は1〜999の整数で入力してください。');
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/room_action', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        room: currentRoom,
+                        action: 'change_fish_limit',
+                        code,
+                        fish_limit: newLimit
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok || data.status !== 'ok') {
+                    throw new Error(data.message || 'お魚の上限数を変更できませんでした');
+                }
+
+                roomConfig.fish_limit = data.fish_limit;
+                updateFishBadgeDisplay();
+                document.getElementById('modalFishLimit').value = data.fish_limit;
+                showToast(data.fish_limit === 999
+                    ? 'お魚を無制限にしました'
+                    : `お魚の上限を1日${data.fish_limit}匹に変更しました`);
+            } catch (err) {
+                alert(err.message || '通信に失敗しました');
+            }
+        });
+
         document.getElementById('btnSaveCatLimit').addEventListener('click', async () => {
             const code = modalCodeInput.value;
             const newLimit = parseInt(document.getElementById('modalCatLimit').value, 10);
@@ -2150,7 +2199,9 @@
                 if (!cachedColor || cachedColor !== info.color) applyColorTheme(info.color);
 
                 roomConfig.max_cats = info.max_cats ?? 20;
-                roomConfig.fish_limit = info.fish_limit || 3;
+                roomConfig.fish_limit = Number.isInteger(Number(info.fish_limit))
+                    ? Number(info.fish_limit) : 3;
+                document.getElementById('modalFishLimit').value = roomConfig.fish_limit;
                 roomConfig.cat_addition_disabled = !!info.cat_addition_disabled;
                 updateCatAdditionUI();
                 updateFishBadgeDisplay();
