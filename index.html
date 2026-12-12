@@ -19,6 +19,25 @@
         })();
     </script>
     <meta charset="UTF-8">
+    <!-- Google アナリティクス（GA4）。部屋のURLを知られないよう ?room= を除いて送る -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-FDRKV33ZMR"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){ dataLayer.push(arguments); }
+        (function () {
+            function withoutRoom(value) {
+                if (!value) return '';
+                var u = new URL(value);
+                u.searchParams.delete('room');
+                return u.href;
+            }
+            gtag('js', new Date());
+            gtag('config', 'G-FDRKV33ZMR', {
+                page_location: withoutRoom(location.href),
+                page_referrer: withoutRoom(document.referrer)
+            });
+        })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>猫の散歩道 - マルチルーム版</title>
     <style>
@@ -753,6 +772,7 @@
     <div class="support-box">
         <div class="support-text">サーバー代のご支援いただけると、大変たすかりますニャ🐱</div>
         <a class="ofuse-btn" href="https://ofuse.me/o?uid=231659" target="_blank" rel="noopener noreferrer">💙 OFUSEで応援を送る</a>
+        <div style="margin-top:8px; font-size:0.7rem; color:#64748b;">このサイトはアクセス解析にGoogle アナリティクスを使っています（Cookieを使用）。<a href="https://policies.google.com/technologies/partner-sites?hl=ja" target="_blank" rel="noopener noreferrer" style="color:inherit;">Googleによるデータの扱い</a></div>
     </div>
 
     <script>
