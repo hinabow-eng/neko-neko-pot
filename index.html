@@ -684,6 +684,14 @@
                 </details>
 
                 <details class="admin-section">
+                    <summary>📝 ログのダウンロード</summary>
+                    <div class="admin-section-content">
+                        <div style="font-size:0.75rem; color:#64748b; text-align:left;">テーマ・コメント内容・いいね数をテキストファイルで保存します。</div>
+                        <button id="btnDownloadLog" type="button" style="width:100%; margin-top:7px; background:#64748b; color:white; padding:8px; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">ログをダウンロード</button>
+                    </div>
+                </details>
+
+                <details class="admin-section">
                     <summary>⚙️ その他設定</summary>
                     <div class="admin-section-content">
                         <div class="modal-btn-group quiet-action-buttons" style="margin-top:8px;">
@@ -2222,6 +2230,55 @@
                 if (!dragState && currentRoom) renderComments();
             }, 120);
         });
+
+        /* ログのダウンロード（テーマ・コメント・いいね数をテキストで保存） */
+        async function downloadLog() {
+            if (!isAdminCodeValid()) return;
+            try {
+                await saveQueue; // 保存中の内容が終わってから取得する
+                const room = encodeURIComponent(currentRoom);
+                const [infoRes, catsRes] = await Promise.all([
+                    fetch(`/api/room_info?room=${room}&t=${Date.now()}`, { cache: 'no-store' }),
+                    fetch(`/data.json?room=${room}&t=${Date.now()}`, { cache: 'no-store' })
+                ]);
+                if (!infoRes.ok || !catsRes.ok) throw new Error();
+                const info = await infoRes.json();
+                const cats = await catsRes.json();
+                if (!info.exists) throw new Error();
+
+                const pad = n => String(n).padStart(2, '0');
+                const now = new Date();
+                const date = `${now.getFullYear()}/${pad(now.getMonth() + 1)}/${pad(now.getDate())}`;
+                const time = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+
+                const lines = [
+                    `広場の名前：${info.name}`,
+                    `テーマ：${info.theme}`,
+                    `ダウンロード日時：${date} ${time}`,
+                    `コメント数：${cats.length}件`,
+                    '',
+                    '--------------------'
+                ];
+                cats.forEach((cat, i) => {
+                    lines.push(`${i + 1}. ${cat.text ?? ''}（いいね：${Number(cat.likes) || 0}）`);
+                });
+                if (!cats.length) lines.push('コメントはまだありません');
+
+                // 先頭のBOMと CRLF は、Windowsのメモ帳などで文字化け・改行崩れを防ぐため
+                const blob = new Blob(['\uFEFF' + lines.join('\r\n') + '\r\n'], { type: 'text/plain;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `neko_log_${date.replace(/\//g, '')}_${time.replace(':', '')}.txt`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 10000);
+            } catch (_) {
+                alert('ログを取得できませんでした。通信状態を確認して、もう一度お試しください。');
+            }
+        }
+        document.getElementById('btnDownloadLog').addEventListener('click', downloadLog);
 
         // 設定メニューの詳細を「にゅーん」と開閉する（開くときも閉じるときも）
         function setupSmoothDetails() {
