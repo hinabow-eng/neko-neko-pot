@@ -7,7 +7,7 @@ import string
 import tempfile
 import threading
 from contextlib import contextmanager
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from flask import Flask, request, jsonify, send_from_directory, Response
 
@@ -46,7 +46,70 @@ def _parse_time(value):
         return _now()
 
 
-def load_db():
+# ==========================================
+# 利用ログ（RenderのLOGに出る。[ROOM] で検索）
+# 管理コードと部屋IDの全体は記録しない
+# ==========================================
+
+JST = timezone(timedelta(hours=9))
+
+
+def _clean(value):
+    """改行を取り除き、長すぎる文字は切る。"""
+    return ' '.join(str(value).split())[:100]
+
+
+def write_log(room_id, message):
+    try:
+        now = datetime.now(JST).strftime('%m/%d %H:%M:%S')
+        print(f'[ROOM] {now} 部屋={str(room_id)[:6]} {message}', flush=True)
+    except Exception:
+        pass  # ログの失敗でサイトを止めない
+
+
+def log_room_summary(room_id, room, reason):
+    """部屋や猫がまとめて消えるときに、残っていたコメントを記録する。"""
+    info = room.get('info', {})
+    cats = [c for c in room.get('cats', []) if isinstance(c, dict)]
+    write_log(
+        room_id,
+        f'{reason} 名前「{_clean(info.get("name", ""))}」'
+        f'テーマ「{_clean(info.get("theme", ""))}」コメント{len(cats)}件'
+    )
+    for cat in cats:
+        write_log(
+            room_id,
+            f'　・「{_clean(cat.get("text", ""))}」いいね{_clean(cat.get("likes", 0))}'
+        )
+
+
+def log_cat_changes(room_id, old_cats, new_cats):
+    """コメントの追加・削除・いいねの変化を記録する（移動だけなら何も出さない）。"""
+    def by_id(cats):
+        return {
+            str(c['id']): c for c in cats
+            if isinstance(c, dict) and c.get('id') is not None
+        }
+
+    old, new = by_id(old_cats), by_id(new_cats)
+
+    for cat_id, cat in new.items():
+        text = _clean(cat.get('text', ''))
+        if cat_id not in old:
+            write_log(room_id, f'コメント追加「{text}」')
+        elif cat.get('likes', 0) != old[cat_id].get('likes', 0):
+            write_log(room_id, f'いいね「{text}」計{_clean(cat.get("likes", 0))}')
+
+    for cat_id, cat in old.items():
+        if cat_id not in new:
+            write_log(
+                room_id,
+                f'コメント削除「{_clean(cat.get("text", ""))}」'
+                f'いいね{_clean(cat.get("likes", 0))}'
+            )
+
+
+def load_db(expired=None):
     """ファイルから全部屋を読み込む。48時間以上更新のない部屋は取り除く。"""
     try:
         with open(DATA_FILE, 'r', encoding='utf-8') as f:
@@ -58,6 +121,8 @@ def load_db():
     for room_id in list(db.keys()):
         updated_at = _parse_time(db[room_id].get('updated_at', ''))
         if now - updated_at > timedelta(hours=48):
+            if expired is not None:
+                expired[room_id] = db[room_id]
             del db[room_id]
 
     return db
@@ -83,9 +148,14 @@ def locked_db():
             if fcntl:
                 fcntl.flock(lock, fcntl.LOCK_EX)
 
-            db = load_db()
+            expired = {}
+            db = load_db(expired)
             yield db
             save_db(db)
+
+            # 保存できた後に記録する（同じ部屋が何度も出ないように）
+            for room_id, room in expired.items():
+                log_room_summary(room_id, room, '48時間更新がなく消えました')
 
         finally:
             if fcntl:
@@ -104,6 +174,10 @@ def generate_room_id(db):
 
         if room_id not in db:
             return room_id
+
+
+# サーバーが起動し直したことと、その時点で残っていた部屋の数を記録
+write_log('------', f'サーバー起動（残っている部屋：{len(load_db())}）')
 
 
 # ==========================================
@@ -285,6 +359,12 @@ def create_room():
             'updated_at': _now().isoformat()
         }
 
+    write_log(
+        room_id,
+        f'部屋ができました 名前「{_clean(room_name)}」'
+        f'テーマ「{_clean(data.get("theme", "みんなの散歩道"))}」'
+    )
+
     return jsonify({
         'status': 'ok',
         'room_id': room_id
@@ -424,6 +504,7 @@ def save_data():
                     cat['x'] = position['x']
                     cat['y'] = position['y']
 
+            log_cat_changes(room_id, existing, saved_cats)
             room['cats'] = saved_cats
             room['updated_at'] = _now().isoformat()
 
@@ -475,6 +556,7 @@ def room_action():
         # ----------------------------------
 
         if action == 'delete':
+            log_room_summary(room_id, db[room_id], '部屋が解散されました')
             del db[room_id]
 
             return jsonify({
@@ -532,6 +614,7 @@ def room_action():
 
         elif action == 'clear_cats':
             room = db[room_id]
+            log_room_summary(room_id, room, '猫が解散されました')
             free_positions = room.setdefault('free_positions', [])
 
             for cat in room.get('cats', []):
@@ -573,6 +656,9 @@ def room_action():
                 data.get('new_theme', '')
             ).strip()[:30]
 
+            # テーマを変える前の内容も残しておく
+            log_room_summary(room_id, db[room_id], 'テーマ変更の前')
+            write_log(room_id, f'テーマを「{_clean(new_theme)}」に変更')
             room_info['theme'] = new_theme
             db[room_id]['updated_at'] = _now().isoformat()
 
@@ -591,6 +677,7 @@ def room_action():
             if not new_name:
                 new_name = '猫の散歩道'
 
+            write_log(room_id, f'名前を「{_clean(new_name)}」に変更')
             room_info['name'] = new_name
             db[room_id]['updated_at'] = _now().isoformat()
 
