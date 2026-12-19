@@ -1847,12 +1847,33 @@
         });
 
         const roomShareModal = document.getElementById('roomShareModal');
-        document.getElementById('roomShareBtn').addEventListener('click', () => {
+        // QR画像は外部QR生成サービスで作成。広場のURL以外の情報は送信しない。
+        // 共有ボタンを押してから作ると待たされるので、広場を開いた後に裏側で先に読み込んでおく。
+        function prepareRoomQr() {
+            if (!currentRoom) return;
             const url = updateRoomShareUrl();
-            // QR画像は外部QR生成サービスで作成。広場のURL以外の情報は送信しない。
             const qrSrc = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=10&data=' + encodeURIComponent(url);
             const qr = document.getElementById('roomQrImage');
-            if (qr.getAttribute('src') !== qrSrc) qr.src = qrSrc;
+            if (qr.getAttribute('src') === qrSrc) return;
+            qr.decoding = 'async';
+            qr.src = qrSrc; // 非表示の画面の中でも、ここで読み込みが始まる
+            // 読み込めたら描画の準備（デコード）まで済ませ、開いた瞬間に表示できるようにする
+            qr.addEventListener('load', () => { if (qr.decode) qr.decode().catch(() => {}); }, { once: true });
+        }
+
+        // ページの読み込みが終わり、ブラウザが手すきになったら（遅くとも1.5秒後に）QRを用意する
+        function scheduleRoomQrPrepare() {
+            if (!currentRoom) return;
+            const start = () => {
+                if ('requestIdleCallback' in window) window.requestIdleCallback(prepareRoomQr, { timeout: 1500 });
+                else setTimeout(prepareRoomQr, 300);
+            };
+            if (document.readyState === 'complete') start();
+            else window.addEventListener('load', start, { once: true });
+        }
+
+        document.getElementById('roomShareBtn').addEventListener('click', () => {
+            prepareRoomQr(); // 先読みが終わっていれば何もしない（すぐ表示される）
             document.getElementById('shareStatus').textContent = '';
             roomShareModal.classList.remove('hidden');
         });
@@ -2521,6 +2542,7 @@
             revealTopWhenReady();
             init();
             scheduleCatImagePreload();
+            scheduleRoomQrPrepare();
         });
     </script>
 </body>
