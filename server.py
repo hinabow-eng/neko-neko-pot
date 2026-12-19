@@ -32,8 +32,8 @@ _thread_lock = threading.Lock()
 ROOM_ID_CHARS = string.ascii_letters + string.digits
 ALLOWED_FISH_LIMITS = (1, 3, 5, 7, 10, 999)
 ALLOWED_CAT_LIMITS = (10, 20, 30, 50, 999)
-# お魚の上限の期間：1時間 / 1日 / 1週間 / 期間なし（リセットしない）
-ALLOWED_FISH_PERIODS = ('hour', 'day', 'week', 'total')
+# お魚の上限の期間：1日 / 1週間 / 期間設定なし（リセットしない）
+ALLOWED_FISH_PERIODS = ('day', 'week', 'total')
 
 
 def _fish_period(value):
