@@ -377,7 +377,6 @@
         @keyframes sweatBlink { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0.2; } }
 
         #roomShareModal { z-index: 2000; }
-        #roomQrModal { z-index: 2100; }
         .share-section { margin: 0; padding: 12px; border: 1px solid #bfdbfe; border-radius: 10px; background: #eff6ff; text-align: left; }
         .share-section h4 { margin: 0 0 5px; color: #1d4ed8; font-size: .95rem; }
         .share-section p { margin: 0 0 10px; color: #475569; font-size: .78rem; line-height: 1.5; }
@@ -385,7 +384,7 @@
         .share-actions button { flex: 1; min-width: 0; padding: 10px 7px; border: 0; border-radius: 8px; background: #2563eb; color: white; font-weight: bold; cursor: pointer; }
         .share-actions button.secondary { background: #64748b; }
         .share-status { min-height: 1.1em; margin-top: 7px; color: #1d4ed8; font-size: .75rem; }
-        .qr-image { display: block; width: 220px; height: 220px; max-width: 100%; margin: 12px auto; image-rendering: pixelated; }
+        .qr-image { display: block; width: 220px; height: 220px; max-width: 100%; margin: 4px auto 10px; background: #fff; border-radius: 8px; image-rendering: pixelated; }
         .share-url { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #cbd5e1; border-radius: 7px; background: #f8fafc; color: #334155; font-size: .75rem; overflow-wrap: anywhere; }
 
         .cat-bubble {
@@ -412,8 +411,8 @@
 
         .toast-notify {
             position: fixed; top: 115px; left: 50%; transform: translateX(-50%);
-            background: rgba(120, 53, 15, 0.9); color: white; padding: 8px 18px;
-            border-radius: 20px; font-size: 0.85rem; font-weight: bold; z-index: 1500;
+            background: rgba(51, 65, 85, 0.92); color: white; padding: 8px 18px;
+            border-radius: 20px; font-size: 0.85rem; font-weight: bold; z-index: 3000;
             box-shadow: 0 4px 10px rgba(0,0,0,0.15); animation: toastFade 3s forwards;
             pointer-events: none;
         }
@@ -594,7 +593,7 @@
     <header>
         <h1><a id="headerTitle" href="/" title="猫の散歩道 TOPへ戻る">🐾 猫の散歩道</a></h1>
         <div class="header-actions">
-            <button id="roomShareBtn" class="share-btn hidden" type="button">🔗 部屋を共有</button>
+            <button id="roomShareBtn" class="share-btn hidden" type="button">🔗 広場の共有</button>
             <button id="settingsBtn" class="settings-btn hidden" type="button">⚙️ 設定</button>
         </div>
     </header>
@@ -693,17 +692,16 @@
                 </details>
 
                 <details class="admin-section">
-                    <summary>🐟 お魚の上限数設定</summary>
+                    <summary>🐟 お魚の上限数変更</summary>
                     <div class="admin-section-content">
                         <label for="modalFishLimit" style="font-size:0.8rem; font-weight:bold; display:block; text-align:left;">1人があげられるお魚の上限数</label>
                         <div class="fish-limit-row">
-                            <input type="number" id="modalFishLimit" min="1" max="998" step="1" inputmode="numeric" placeholder="3" aria-label="お魚の数">
+                            <input type="text" id="modalFishLimit" maxlength="3" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="3" aria-label="お魚の数">
                             <span class="fish-unit">匹 /</span>
                             <select id="modalFishPeriod" aria-label="期間">
-                                <option value="hour">1時間</option>
                                 <option value="day" selected>1日</option>
                                 <option value="week">1週間</option>
-                                <option value="total">期間なし（リセットしない）</option>
+                                <option value="total">期間設定なし</option>
                             </select>
                         </div>
                         <label style="font-size:0.8rem; font-weight:bold; display:flex; align-items:center; gap:8px; margin-top:2px;">
@@ -711,7 +709,7 @@
                             無制限にする（食べ放題）
                         </label>
                         <button id="btnSaveFishLimit" type="button" style="width:100%; margin-top:9px; background:#3b82f6; color:white; padding:9px; border:none; border-radius:7px; font-weight:bold; cursor:pointer;">保存</button>
-                        <div style="font-size:0.75rem; color:#64748b; text-align:left; margin-top:7px; line-height:1.5;">1〜998匹で設定できます。<br>1時間は毎時0分、1日は毎日0時、1週間は毎週月曜0時に数がもとに戻ります。</div>
+                        <div style="font-size:0.75rem; color:#64748b; text-align:left; margin-top:7px; line-height:1.5;">1〜998匹で設定できます。<br>1日は毎日0時、1週間は毎週月曜0時に数がもとに戻ります。</div>
                     </div>
                 </details>
 
@@ -723,7 +721,7 @@
                             訪問者の猫追加を禁止する
                         </label>
                         <div id="catAdditionStatus" style="font-size:0.75rem; color:#64748b; margin-top:7px;">現在、訪問者も猫を追加できます。</div>
-                        <button id="btnSaveCatAddition" style="width:100%; margin-top:7px; background:#64748b; color:white; padding:8px; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">追加設定を保存</button>
+                        <button id="btnSaveCatAddition" style="width:100%; margin-top:7px; background:#3b82f6; color:white; padding:8px; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">追加設定を保存</button>
                     </div>
                 </details>
 
@@ -740,7 +738,7 @@
                     <summary>📝 ログのダウンロード</summary>
                     <div class="admin-section-content">
                         <div style="font-size:0.75rem; color:#64748b; text-align:left;">テーマ・コメント内容・いいね数をテキストファイルで保存します。</div>
-                        <button id="btnDownloadLog" type="button" style="width:100%; margin-top:7px; background:#64748b; color:white; padding:8px; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">ログをダウンロード</button>
+                        <button id="btnDownloadLog" type="button" style="width:100%; margin-top:7px; background:#3b82f6; color:white; padding:8px; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">ログをダウンロード</button>
                     </div>
                 </details>
 
@@ -775,13 +773,13 @@
 
     <div id="roomShareModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="roomShareTitle">
         <div class="modal-content">
-            <h3 id="roomShareTitle">🔗 友達と部屋を共有</h3>
+            <h3 id="roomShareTitle">🔗 友達と広場を共有</h3>
             <section class="share-section" aria-label="友達と共有">
-                <p>この部屋専用のURLを友達に送ると、同じ広場に参加できます。</p>
+                <p>QRコードを読み取ってもらうか、URLを送ると、同じ広場に参加できます。</p>
+                <img id="roomQrImage" class="qr-image" alt="この広場に参加するためのQRコード">
                 <div id="shareRoomUrl" class="share-url"></div>
                 <div class="share-actions" style="margin-top:8px;">
                     <button id="btnCopyRoomUrl" type="button">📋 URLをコピー</button>
-                    <button id="btnShowRoomQr" class="secondary" type="button">▦ QRコード</button>
                 </div>
                 <div id="shareStatus" class="share-status" aria-live="polite"></div>
             </section>
@@ -791,17 +789,6 @@
         </div>
     </div>
 
-    <div id="roomQrModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="roomQrTitle">
-        <div class="modal-content">
-            <h3 id="roomQrTitle">📱 部屋をQRコードで共有</h3>
-            <p style="font-size:.8rem; color:#64748b;">友達に読み取ってもらうと、この部屋に参加できます。</p>
-            <img id="roomQrImage" class="qr-image" alt="この部屋に参加するためのQRコード">
-            <div id="roomQrUrl" class="share-url"></div>
-            <div class="modal-btn-group">
-                <button id="btnCloseRoomQr" style="background:#e5e7eb; color:#333;">閉じる</button>
-            </div>
-        </div>
-    </div>
 
     <div class="support-area">
         <div class="support-box">
@@ -1037,10 +1024,9 @@
 
         // お魚の上限の「期間」。数は期間の区切り（端末の時刻）でもとに戻る
         const FISH_PERIODS = {
-            hour:  { label: '1時間', badge: '（この1時間）', empty: '🐾 この1時間のおさかなはなくなっちゃった！（また少しあとでね）' },
             day:   { label: '1日',   badge: '（今日）',     empty: '🐾 今日のおさかなはなくなっちゃった！（また明日ね）' },
             week:  { label: '1週間', badge: '（今週）',     empty: '🐾 今週のおさかなはなくなっちゃった！（また来週ね）' },
-            total: { label: '期間なし', badge: '',          empty: '🐾 おさかなはもうなくなっちゃった！' }
+            total: { label: '期間設定なし', badge: '',          empty: '🐾 おさかなはもうなくなっちゃった！' }
         };
         function normalizeFishPeriod(value) {
             return Object.prototype.hasOwnProperty.call(FISH_PERIODS, value) ? value : 'day';
@@ -1050,7 +1036,6 @@
             const pad = n => String(n).padStart(2, '0');
             const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
             const now = new Date();
-            if (period === 'hour') return `hour:${ymd(now)}T${pad(now.getHours())}`;
             if (period === 'week') {
                 const fromMonday = (now.getDay() + 6) % 7;
                 const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - fromMonday);
@@ -1499,6 +1484,20 @@
             document.getElementById('modalFishLimit').disabled = off;
             document.getElementById('modalFishPeriod').disabled = off;
         }
+        const fishLimitInput = document.getElementById('modalFishLimit');
+        fishLimitInput.addEventListener('input', () => {
+            const digits = fishLimitInput.value
+                .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+                .replace(/\D/g, '').slice(0, 3);
+            if (digits !== fishLimitInput.value) fishLimitInput.value = digits;
+        });
+        fishLimitInput.addEventListener('keydown', e => {
+            if (e.key === 'Enter' && !e.isComposing) {
+                e.preventDefault();
+                fishLimitInput.blur();
+                document.getElementById('btnSaveFishLimit').click();
+            }
+        });
         document.getElementById('modalFishUnlimited').addEventListener('change', () => {
             const input = document.getElementById('modalFishLimit');
             if (!document.getElementById('modalFishUnlimited').checked && !input.value) input.value = 3;
@@ -1849,7 +1848,11 @@
 
         const roomShareModal = document.getElementById('roomShareModal');
         document.getElementById('roomShareBtn').addEventListener('click', () => {
-            updateRoomShareUrl();
+            const url = updateRoomShareUrl();
+            // QR画像は外部QR生成サービスで作成。広場のURL以外の情報は送信しない。
+            const qrSrc = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=10&data=' + encodeURIComponent(url);
+            const qr = document.getElementById('roomQrImage');
+            if (qr.getAttribute('src') !== qrSrc) qr.src = qrSrc;
             document.getElementById('shareStatus').textContent = '';
             roomShareModal.classList.remove('hidden');
         });
@@ -2087,9 +2090,7 @@
                 roomConfig.fish_period = normalizeFishPeriod(data.fish_period || period);
                 updateFishBadgeDisplay();
                 syncFishLimitForm();
-                showToast(data.fish_limit >= 999
-                    ? 'お魚を無制限にしました'
-                    : `お魚の上限を「${data.fish_limit}匹 / ${FISH_PERIODS[roomConfig.fish_period].label}」に変更しました`);
+                    showToast('設定を変更しました');
             } catch (err) {
                 alert(err.message || '通信に失敗しました');
             }
@@ -2114,7 +2115,7 @@
 
             if (data.status === 'ok') {
                 roomConfig.max_cats = newLimit;
-                alert(`猫の上限数を ${newLimit >= 999 ? '無制限' : newLimit + '匹'} に変更しました！`);
+                showToast(`猫の上限数を ${newLimit >= 999 ? '無制限' : newLimit + '匹'} に変更しました`);
             } else {
                 alert(data.message);
             }
@@ -2133,7 +2134,6 @@
                 if (!res.ok || data.status !== 'ok') throw new Error(data.message || '名前を変更できませんでした');
                 document.getElementById('headerTitle').textContent = `🐾 ${new_name}`;
                 document.getElementById('modalNewName').value = '';
-                modal.classList.add('hidden');
                 showToast('広場の名前を変更しました');
             } catch (err) { alert(err.message || '通信に失敗しました'); }
         });
@@ -2157,8 +2157,8 @@
 
             if (data.status === 'ok') {
                 document.getElementById('cloudThemeText').textContent = `💡 ${new_theme}`;
-                modal.classList.add('hidden');
-                alert("テーマを変更しました！");
+                document.getElementById('modalNewTheme').value = '';
+                showToast('テーマを変更しました');
             } else {
                 alert(data.message);
             }
@@ -2208,7 +2208,6 @@
                 lastServerSnapshot = '[]';
                 renderComments();
                 updateCatManageList();
-                modal.classList.add('hidden');
 
                 oldCats.forEach((ghost, idx) => {
                     const d = fleeDirs[idx % fleeDirs.length];
@@ -2288,21 +2287,6 @@
             } catch (_) {
                 status.textContent = 'コピーできませんでした。URLを選択してコピーしてください。';
             }
-        });
-
-        const roomQrModal = document.getElementById('roomQrModal');
-        document.getElementById('btnShowRoomQr').addEventListener('click', () => {
-            const url = updateRoomShareUrl();
-            document.getElementById('roomQrUrl').textContent = url;
-            // QR画像は外部QR生成サービスで作成。部屋URL以外の情報は送信しない。
-            document.getElementById('roomQrImage').src = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=10&data=' + encodeURIComponent(url);
-            roomQrModal.classList.remove('hidden');
-        });
-        document.getElementById('btnCloseRoomQr').addEventListener('click', () => {
-            roomQrModal.classList.add('hidden');
-        });
-        roomQrModal.addEventListener('click', (e) => {
-            if (e.target === roomQrModal) roomQrModal.classList.add('hidden');
         });
 
         function escapeHTML(str) {
