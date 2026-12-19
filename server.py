@@ -32,6 +32,13 @@ _thread_lock = threading.Lock()
 ROOM_ID_CHARS = string.ascii_letters + string.digits
 ALLOWED_FISH_LIMITS = (1, 3, 5, 7, 10, 999)
 ALLOWED_CAT_LIMITS = (10, 20, 30, 50, 999)
+# お魚の上限の期間：1時間 / 1日 / 1週間 / 期間なし（リセットしない）
+ALLOWED_FISH_PERIODS = ('hour', 'day', 'week', 'total')
+
+
+def _fish_period(value):
+    return value if value in ALLOWED_FISH_PERIODS else 'day'
+
 SECRET_CAT_LIMIT_CODE = '0518'
 
 
@@ -205,6 +212,7 @@ def index():
                 'theme': info.get('theme', ''),
                 'color': info.get('color', 'yellow'),
                 'fish_limit': info.get('fish_limit', 3),
+                'fish_period': _fish_period(info.get('fish_period')),
                 'max_cats': info.get('max_cats', 20),
                 'cat_addition_disabled': bool(
                     info.get('cat_addition_disabled', False)
@@ -278,6 +286,7 @@ def get_room_info():
             'theme': info['theme'],
             'color': info['color'],
             'fish_limit': info.get('fish_limit', 3),
+            'fish_period': _fish_period(info.get('fish_period')),
             'max_cats': info.get('max_cats', 20),
             'cat_addition_disabled': bool(
                 info.get('cat_addition_disabled', False)
@@ -350,6 +359,7 @@ def create_room():
                 'code': str(data['code']),
                 'color': data.get('color', 'yellow'),
                 'fish_limit': fish_limit,
+                'fish_period': 'day',
                 'max_cats': 20,
                 'cat_addition_disabled': False
             },
@@ -565,7 +575,7 @@ def room_action():
             })
 
         # ----------------------------------
-        # お魚の上限数変更（1〜999、999は無制限）
+        # お魚の上限数・期間の変更（1〜999、999は無制限）
         # ----------------------------------
 
         elif action == 'change_fish_limit':
@@ -583,13 +593,25 @@ def room_action():
                     'message': 'お魚の上限数は1〜999で指定してください'
                 }), 400
 
+            new_period = data.get(
+                'fish_period',
+                _fish_period(room_info.get('fish_period'))
+            )
+            if new_period not in ALLOWED_FISH_PERIODS:
+                return jsonify({
+                    'status': 'error',
+                    'message': '期間の指定が正しくありません'
+                }), 400
+
             room_info['fish_limit'] = new_limit
+            room_info['fish_period'] = new_period
             db[room_id]['updated_at'] = _now().isoformat()
 
             return jsonify({
                 'status': 'ok',
                 'action': 'change_fish_limit',
-                'fish_limit': new_limit
+                'fish_limit': new_limit,
+                'fish_period': new_period
             })
 
         # ----------------------------------
