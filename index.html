@@ -841,7 +841,10 @@
                 ...topTypes.map(t => url(t, 'happy')),     // ① 表示中の猫のニコニコ顔
                 ...topTypes.map(t => url(t, 'normal')),    // （部屋URLのときはここは空）
                 ...otherTypes.map(t => url(t, 'normal')),  // ② 残りの通常顔
-                ...otherTypes.map(t => url(t, 'happy'))    // ③ 残りのニコニコ顔
+                ...otherTypes.map(t => url(t, 'happy')),   // ③ 残りのニコニコ顔
+                // ④ 隠しキャラ（いちばん最後）
+                ...Object.values(secretAnimalImages).flatMap(n =>
+                    [`/neko_icon/${n}_normal.png`, `/neko_icon/${n}_happy.png`])
             ];
             preloadQueue(urls);
         }
@@ -1018,6 +1021,37 @@
             { icon: '🐤', keys: ['🐤', '@ひよこ', '（ひよこ）', '(ひよこ)'] },
             { icon: '🧟', keys: ['🧟', '@ゾンビ', '（ゾンビ）', '(ゾンビ)'] }
         ];
+
+        // 絵を用意した隠しキャラは、OSの絵文字ではなく専用の画像で表示する
+        // （/neko_icon/{名前}_happy.png / _normal.png / _sad.png）
+        const secretAnimalImages = { '🐼': 'panda', '🐹': 'ham' };
+        // 呼び出しの言葉がなくても、つぶやくとそれぞれ1%の確率で出てくる隠しキャラ
+        const RARE_SECRET_CHANCE = 0.01;
+        const rareSecretIcons = ['🐼', '🐹'];
+
+        // 画像が読み込み済み（すぐ表示できる）か
+        function isImageReady(url) {
+            const img = catImageCache.get(url);
+            return !!(img && img.complete && img.naturalWidth > 0);
+        }
+
+        // つぶやいたときに出てくる子を決める
+        function pickNewCatLook() {
+            const roll = Math.random();
+            let rare = null;
+            if (roll < RARE_SECRET_CHANCE) rare = rareSecretIcons[0];
+            else if (roll < RARE_SECRET_CHANCE * 2) rare = rareSecretIcons[1];
+            // 当たっても画像の先読みがまだなら、今回は読み込み済みの猫にする
+            if (rare && isImageReady(`/neko_icon/${secretAnimalImages[rare]}_normal.png`)) {
+                return { icon: rare, cat_type: null };
+            }
+            const randomType = () => catTypes[Math.floor(Math.random() * catTypes.length)];
+            if (rare) {
+                const ready = catTypes.filter(t => isImageReady(`/neko_icon/cat_${t}_normal.png`));
+                if (ready.length) return { icon: null, cat_type: ready[Math.floor(Math.random() * ready.length)] };
+            }
+            return { icon: null, cat_type: randomType() };
+        }
 
         let comments = [];
         let roomConfig = { max_cats: 20, fish_limit: 3, fish_period: 'day', cat_addition_disabled: false };
@@ -1210,7 +1244,8 @@
             if (!body) return;
 
             const isSecret = secretAnimals.some(animal => animal.icon === item.icon);
-            if (isSecret) {
+            const secretImage = isSecret ? secretAnimalImages[item.icon] : null;
+            if (isSecret && !secretImage) {
                 if (catItem.dataset.appearance !== `secret:${item.icon}`) {
                     body.replaceChildren(document.createTextNode(item.icon));
                     catItem.dataset.appearance = `secret:${item.icon}`;
@@ -1218,23 +1253,25 @@
                 return;
             }
 
-            const catType = getCatType(item, key);
             const happyUntil = Number(item.happy_until) || 0;
             const isHappy = happyUntil > Date.now();
             const expression = isHappy ? 'happy' : 'normal';
-            const appearanceKey = `${catType}:${expression}`;
+            const imageBase = secretImage
+                ? `/neko_icon/${secretImage}`
+                : `/neko_icon/cat_${getCatType(item, key)}`;
+            const appearanceKey = `${imageBase}:${expression}`;
 
             let img = body.querySelector('img.cat-avatar');
             if (!img) {
                 img = document.createElement('img');
                 img.className = 'cat-avatar';
-                img.alt = 'ねこ';
+                img.alt = secretImage ? '' : 'ねこ';
                 img.draggable = false;
                 body.replaceChildren(img);
             }
 
             if (catItem.dataset.appearance !== appearanceKey) {
-                img.src = `/neko_icon/cat_${catType}_${expression}.png`;
+                img.src = `${imageBase}_${expression}.png`;
                 img.classList.toggle('is-happy', isHappy);
                 catItem.dataset.appearance = appearanceKey;
             }
@@ -1784,13 +1821,15 @@
             if (!rawText) return;
 
             const { cleanText, targetIcon } = parseCommand(rawText);
+            // 呼び出しの言葉があればその子、なければ猫（まれにパンダ・ハムスター）
+            const look = targetIcon ? { icon: targetIcon, cat_type: null } : pickNewCatLook();
 
             const stage = document.getElementById('stage');
             comments.push({
                 id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
                 text: cleanText || rawText,
-                icon: targetIcon,
-                cat_type: targetIcon ? null : catTypes[Math.floor(Math.random() * catTypes.length)],
+                icon: look.icon,
+                cat_type: look.cat_type,
                 likes: 0,
                 pinned: false,
                 ...findOpenCatPosition(stage)
