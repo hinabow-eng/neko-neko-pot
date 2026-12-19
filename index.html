@@ -158,7 +158,12 @@
         html.room-link #lobby { display: none !important; }
         html.room-link #roomView.hidden { display: block !important; visibility: hidden; }
         html.room-link #roomView:not(.hidden) { visibility: visible; }
-        .cat-item { touch-action: none !important; }
+        .cat-item { touch-action: none !important; -webkit-touch-callout: none; }
+        /* 吹き出しを長押しすると色が変わり、指を離すとコピーされる */
+        .cat-bubble.copy-ready {
+            background: var(--bg-start);
+            box-shadow: 0 0 0 3px var(--border-color), 0 6px 15px rgba(0,0,0,0.12);
+        }
         .cat-item.is-dragging { z-index: 500 !important; transition: none !important; cursor: grabbing; }
         .cat-body-wrap { transform-origin: center bottom; transition: transform .3s ease; }
         .admin-controls.locked { opacity: .38; filter: grayscale(1); pointer-events: none; user-select: none; }
@@ -175,6 +180,11 @@
             flex: 0 0 auto; padding: 9px 17px; border: 0; border-radius: 7px;
             background: #3b82f6; color: #fff; font-weight: 700; cursor: pointer;
         }
+        .fish-limit-row { display: flex; align-items: center; gap: 7px; }
+        .fish-limit-row input { flex: 0 0 84px; width: 84px !important; min-width: 0; margin: 8px 0 !important; }
+        .fish-limit-row select { flex: 1; min-width: 0; margin: 8px 0 !important; }
+        .fish-limit-row .fish-unit { flex: 0 0 auto; font-size: .85rem; font-weight: 700; color: #475569; white-space: nowrap; }
+        .fish-limit-row input:disabled, .fish-limit-row select:disabled { background: #f1f5f9; color: #94a3b8; }
         .quiet-action-buttons button {
             background: #e5e7eb !important; color: #475569 !important;
             border: 1px solid #cbd5e1 !important;
@@ -183,14 +193,27 @@
         #adminCodeStatus { min-height: 1.2em; margin-top: 5px; font-size: .75rem; color: #64748b; }
         .code-input { -webkit-text-security: disc; text-security: disc; }
 
-        .support-box {
-            position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
+        /* OFUSEの白い枠と、その下のアクセス解析の説明をまとめた外側の入れ物 */
+        .support-area {
+            position: fixed; bottom: 6px; left: 50%; transform: translateX(-50%);
             z-index: 90; width: max-content; max-width: 94vw; box-sizing: border-box;
+            display: flex; flex-direction: column; align-items: center;
+        }
+        /* 白い枠は、応援の文とボタンの大きさに合わせる */
+        .support-box {
+            width: max-content; max-width: 100%; box-sizing: border-box;
             text-align: center; padding: 6px 14px 8px;
             background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(6px);
             border: none; border-radius: 16px;
             box-shadow: 0 4px 12px rgba(0,0,0,0.1);
         }
+        /* アクセス解析の説明は白い枠の外、下側に表示 */
+        .analytics-note {
+            margin-top: 4px; max-width: 94vw; text-align: center;
+            font-size: 0.68rem; line-height: 1.4; color: #64748b;
+            text-shadow: 0 1px 2px rgba(255,255,255,0.9);
+        }
+        .analytics-note a { color: inherit; }
         .support-text { font-size: 0.8rem; font-weight: bold; color: var(--header-cat); margin-bottom: 4px; line-height: 1.4; }
         .ofuse-btn {
             display: inline-block; padding: 7px 22px; border-radius: 999px;
@@ -672,12 +695,23 @@
                 <details class="admin-section">
                     <summary>🐟 お魚の上限数設定</summary>
                     <div class="admin-section-content">
-                        <label for="modalFishLimit" style="font-size:0.8rem; font-weight:bold; display:block; text-align:left;">1日に使えるお魚の上限数</label>
-                        <div class="theme-edit-row">
-                            <input type="number" id="modalFishLimit" min="1" max="999" step="1" inputmode="numeric" placeholder="999">
-                            <button id="btnSaveFishLimit" type="button">保存</button>
+                        <label for="modalFishLimit" style="font-size:0.8rem; font-weight:bold; display:block; text-align:left;">1人があげられるお魚の上限数</label>
+                        <div class="fish-limit-row">
+                            <input type="number" id="modalFishLimit" min="1" max="998" step="1" inputmode="numeric" placeholder="3" aria-label="お魚の数">
+                            <span class="fish-unit">匹 /</span>
+                            <select id="modalFishPeriod" aria-label="期間">
+                                <option value="hour">1時間</option>
+                                <option value="day" selected>1日</option>
+                                <option value="week">1週間</option>
+                                <option value="total">期間なし（リセットしない）</option>
+                            </select>
                         </div>
-                        <div style="font-size:0.75rem; color:#64748b; text-align:left;">1〜998匹で上限を設定できます。999を入力すると無制限になります。</div>
+                        <label style="font-size:0.8rem; font-weight:bold; display:flex; align-items:center; gap:8px; margin-top:2px;">
+                            <input type="checkbox" id="modalFishUnlimited" style="width:auto; margin:0;">
+                            無制限にする（食べ放題）
+                        </label>
+                        <button id="btnSaveFishLimit" type="button" style="width:100%; margin-top:9px; background:#3b82f6; color:white; padding:9px; border:none; border-radius:7px; font-weight:bold; cursor:pointer;">保存</button>
+                        <div style="font-size:0.75rem; color:#64748b; text-align:left; margin-top:7px; line-height:1.5;">1〜998匹で設定できます。<br>1時間は毎時0分、1日は毎日0時、1週間は毎週月曜0時に数がもとに戻ります。</div>
                     </div>
                 </details>
 
@@ -769,10 +803,12 @@
         </div>
     </div>
 
-    <div class="support-box">
-        <div class="support-text">サーバー代のご支援いただけると、大変たすかりますニャ🐱</div>
-        <a class="ofuse-btn" href="https://ofuse.me/o?uid=231659" target="_blank" rel="noopener noreferrer">💙 OFUSEで応援を送る</a>
-        <div style="margin-top:8px; font-size:0.7rem; color:#64748b;">このサイトはアクセス解析にGoogle アナリティクスを使っています（Cookieを使用）。<a href="https://policies.google.com/technologies/partner-sites?hl=ja" target="_blank" rel="noopener noreferrer" style="color:inherit;">Googleによるデータの扱い</a></div>
+    <div class="support-area">
+        <div class="support-box">
+            <div class="support-text">サーバー代のご支援いただけると、大変たすかりますニャ🐱</div>
+            <a class="ofuse-btn" href="https://ofuse.me/o?uid=231659" target="_blank" rel="noopener noreferrer">💙 OFUSEで応援を送る</a>
+        </div>
+        <div class="analytics-note">このサイトはアクセス解析にGoogle アナリティクスを使っています（Cookieを使用）。<a href="https://policies.google.com/technologies/partner-sites?hl=ja" target="_blank" rel="noopener noreferrer">Googleによるデータの扱い</a></div>
     </div>
 
     <script>
@@ -870,7 +906,7 @@
             const usableWidth = Math.max(0, rangeRight - rangeLeft);
             const xPositions = [0, 0.5, 1].map(r => rangeLeft + usableWidth * r);
 
-            const supportBox = document.querySelector('.support-box');
+            const supportBox = document.querySelector('.support-area');
             const supportRect = supportBox ? supportBox.getBoundingClientRect() : null;
             const maxY = Math.min(viewportH - size - 8,
                 supportRect ? supportRect.top - size - 8 : viewportH - size - 8);
@@ -997,7 +1033,46 @@
         ];
 
         let comments = [];
-        let roomConfig = { max_cats: 20, fish_limit: 3, cat_addition_disabled: false };
+        let roomConfig = { max_cats: 20, fish_limit: 3, fish_period: 'day', cat_addition_disabled: false };
+
+        // お魚の上限の「期間」。数は期間の区切り（端末の時刻）でもとに戻る
+        const FISH_PERIODS = {
+            hour:  { label: '1時間', badge: '（この1時間）', empty: '🐾 この1時間のおさかなはなくなっちゃった！（また少しあとでね）' },
+            day:   { label: '1日',   badge: '（今日）',     empty: '🐾 今日のおさかなはなくなっちゃった！（また明日ね）' },
+            week:  { label: '1週間', badge: '（今週）',     empty: '🐾 今週のおさかなはなくなっちゃった！（また来週ね）' },
+            total: { label: '期間なし', badge: '',          empty: '🐾 おさかなはもうなくなっちゃった！' }
+        };
+        function normalizeFishPeriod(value) {
+            return Object.prototype.hasOwnProperty.call(FISH_PERIODS, value) ? value : 'day';
+        }
+        // いまの期間を表す目印。期間の種類も含めるので、期間を変えると数がもとに戻る
+        function getFishWindowKey(period) {
+            const pad = n => String(n).padStart(2, '0');
+            const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+            const now = new Date();
+            if (period === 'hour') return `hour:${ymd(now)}T${pad(now.getHours())}`;
+            if (period === 'week') {
+                const fromMonday = (now.getDay() + 6) % 7;
+                const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - fromMonday);
+                return `week:${ymd(monday)}`;
+            }
+            if (period === 'total') return 'total';
+            return `day:${ymd(now)}`;
+        }
+        function getUsedFish() {
+            try {
+                const key = getFishWindowKey(roomConfig.fish_period);
+                if (localStorage.getItem(`fish_date_${currentRoom}`) !== key) return 0;
+                return parseInt(localStorage.getItem(`fish_used_${currentRoom}`) || '0', 10) || 0;
+            } catch (_) { return 0; }
+        }
+        function addUsedFish() {
+            try {
+                const used = getUsedFish() + 1;
+                localStorage.setItem(`fish_date_${currentRoom}`, getFishWindowKey(roomConfig.fish_period));
+                localStorage.setItem(`fish_used_${currentRoom}`, String(used));
+            } catch (_) {}
+        }
         let verifiedAdminCode = '';
         let saveQueue = Promise.resolve();
         let pendingSaves = 0;
@@ -1321,22 +1396,11 @@
                         const currentItem = comments[currentIndex];
 
                         if (roomConfig.fish_limit < 999) {
-                            const today = new Date().toISOString().split('T')[0];
-                            const savedDate = localStorage.getItem(`fish_date_${currentRoom}`);
-                            let usedFish = parseInt(localStorage.getItem(`fish_used_${currentRoom}`) || '0', 10);
-
-                            if (savedDate !== today) {
-                                usedFish = 0;
-                                localStorage.setItem(`fish_date_${currentRoom}`, today);
-                            }
-
-                            if (usedFish >= roomConfig.fish_limit) {
-                                alert("🐾 今日のおさかなはなくなっちゃった！（また明日ね）");
+                            if (getUsedFish() >= roomConfig.fish_limit) {
+                                alert(FISH_PERIODS[normalizeFishPeriod(roomConfig.fish_period)].empty);
                                 return;
                             }
-
-                            usedFish++;
-                            localStorage.setItem(`fish_used_${currentRoom}`, usedFish);
+                            addUsedFish();
                             updateFishBadgeDisplay();
                         }
 
@@ -1414,15 +1478,32 @@
                 return;
             }
 
-            const today = new Date().toISOString().split('T')[0];
-            const savedDate = localStorage.getItem(`fish_date_${currentRoom}`);
-            let usedFish = parseInt(localStorage.getItem(`fish_used_${currentRoom}`) || '0', 10);
-
-            if (savedDate !== today) usedFish = 0;
-
-            const rem = Math.max(0, roomConfig.fish_limit - usedFish);
-            badge.innerHTML = `🐟 あと <span id="fishRemCount">${rem}</span> 匹`;
+            const rem = Math.max(0, roomConfig.fish_limit - getUsedFish());
+            const suffix = FISH_PERIODS[normalizeFishPeriod(roomConfig.fish_period)].badge;
+            badge.innerHTML = `🐟 あと <span id="fishRemCount">${rem}</span> 匹${suffix}`;
         }
+
+        // 設定画面のお魚欄を、いまの部屋の設定に合わせる
+        function syncFishLimitForm() {
+            const input = document.getElementById('modalFishLimit');
+            const period = document.getElementById('modalFishPeriod');
+            const unlimited = document.getElementById('modalFishUnlimited');
+            const isUnlimited = roomConfig.fish_limit >= 999;
+            unlimited.checked = isUnlimited;
+            input.value = isUnlimited ? '' : roomConfig.fish_limit;
+            period.value = normalizeFishPeriod(roomConfig.fish_period);
+            updateFishFormDisabled();
+        }
+        function updateFishFormDisabled() {
+            const off = document.getElementById('modalFishUnlimited').checked;
+            document.getElementById('modalFishLimit').disabled = off;
+            document.getElementById('modalFishPeriod').disabled = off;
+        }
+        document.getElementById('modalFishUnlimited').addEventListener('change', () => {
+            const input = document.getElementById('modalFishLimit');
+            if (!document.getElementById('modalFishUnlimited').checked && !input.value) input.value = 3;
+            updateFishFormDisabled();
+        });
 
         function showToast(msg) {
             const toast = document.createElement('div');
@@ -1574,13 +1655,32 @@
                 dragState = { key, idx, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY,
                     offsetX: e.clientX - rect.left, offsetY: e.clientY - rect.top,
                     startLeft: parseFloat(catItem.style.left) || 0, startTop: parseFloat(catItem.style.top) || 0,
-                    moved: false, element: catItem };
+                    moved: false, element: catItem, bubble: null, copyReady: false, longPressTimer: null };
+
+                // 吹き出し（文字の枠）を長押ししたら、つぶやきをコピーできる状態にする
+                const bubble = e.target.closest('.cat-bubble');
+                if (bubble) {
+                    const state = dragState;
+                    state.bubble = bubble;
+                    state.longPressTimer = setTimeout(() => {
+                        if (dragState !== state || state.moved) return;
+                        state.copyReady = true;
+                        bubble.classList.add('copy-ready');
+                        try { if (navigator.vibrate) navigator.vibrate(15); } catch (_) {}
+                    }, 500);
+                }
                 try { catItem.setPointerCapture(e.pointerId); } catch (_) {}
             });
             catItem.addEventListener('pointermove', (e) => {
                 if (!dragState || dragState.pointerId !== e.pointerId || dragState.element !== catItem) return;
                 const dx = e.clientX - dragState.startX, dy = e.clientY - dragState.startY;
-                if (Math.abs(dx) + Math.abs(dy) > 5) dragState.moved = true;
+                if (!dragState.moved && Math.abs(dx) + Math.abs(dy) > 5) {
+                    dragState.moved = true;
+                    // 動かしたら長押しコピーは取りやめて、ドラッグに切り替える
+                    clearTimeout(dragState.longPressTimer);
+                    dragState.copyReady = false;
+                    if (dragState.bubble) dragState.bubble.classList.remove('copy-ready');
+                }
                 if (!dragState.moved) return;
                 catItem.classList.add('is-dragging');
                 const stageRect = document.getElementById('stage').getBoundingClientRect();
@@ -1594,6 +1694,16 @@
                 if (!dragState || dragState.pointerId !== e.pointerId || dragState.element !== catItem) return;
                 const state = dragState; dragState = null;
                 catItem.classList.remove('is-dragging');
+
+                clearTimeout(state.longPressTimer);
+                if (state.bubble) state.bubble.classList.remove('copy-ready');
+                if (state.copyReady && !state.moved) {
+                    // 長押しのあとはお魚をあげない
+                    suppressNextCatClick = true;
+                    setTimeout(() => { suppressNextCatClick = false; }, 700);
+                    // 指を離した瞬間（ブラウザがコピーを許可するタイミング）にコピーする
+                    if (e.type === 'pointerup') copyCatText(state.key);
+                }
 
                 // 指を離してから1.5秒たっても次の操作がなければ元の大きさに戻す
                 if (e.pointerType !== 'mouse') {
@@ -1620,6 +1730,37 @@
             catItem.addEventListener('pointerup', finish);
             catItem.addEventListener('pointercancel', finish);
             catItem.addEventListener('lostpointercapture', finish);
+        }
+
+        // 文字をクリップボードへコピー（使えない環境では昔ながらの方法で）
+        async function copyTextToClipboard(text) {
+            if (navigator.clipboard && window.isSecureContext) {
+                try { await navigator.clipboard.writeText(text); return true; } catch (_) {}
+            }
+            try {
+                const temp = document.createElement('textarea');
+                temp.value = text;
+                temp.setAttribute('readonly', '');
+                temp.style.position = 'fixed';
+                temp.style.top = '0';
+                temp.style.opacity = '0';
+                document.body.appendChild(temp);
+                temp.select();
+                temp.setSelectionRange(0, text.length);
+                const copied = document.execCommand('copy');
+                temp.remove();
+                return copied;
+            } catch (_) {
+                return false;
+            }
+        }
+
+        async function copyCatText(key) {
+            const item = comments.find((c, i) => String(c.id ?? `legacy-${i}`) === key);
+            const text = item ? String(item.text ?? '') : '';
+            if (!text) return;
+            const ok = await copyTextToClipboard(text);
+            showToast(ok ? 'つぶやきをコピーしました 📋' : 'コピーできませんでした');
         }
 
         function createPopEffect(x, y, iconMark) {
@@ -1912,12 +2053,17 @@
 
         document.getElementById('btnSaveFishLimit').addEventListener('click', async () => {
             const code = modalCodeInput.value.trim();
-            const rawLimit = document.getElementById('modalFishLimit').value.trim();
-            const newLimit = Number(rawLimit);
+            const unlimited = document.getElementById('modalFishUnlimited').checked;
+            const period = normalizeFishPeriod(document.getElementById('modalFishPeriod').value);
+            let newLimit = 999;
 
-            if (!/^\d+$/.test(rawLimit) || !Number.isInteger(newLimit) || newLimit < 1 || newLimit > 999) {
-                alert('お魚の上限数は1〜999の整数で入力してください。');
-                return;
+            if (!unlimited) {
+                const rawLimit = document.getElementById('modalFishLimit').value.trim();
+                newLimit = Number(rawLimit);
+                if (!/^\d+$/.test(rawLimit) || !Number.isInteger(newLimit) || newLimit < 1 || newLimit > 998) {
+                    alert('お魚の上限数は1〜998の整数で入力してください。');
+                    return;
+                }
             }
 
             try {
@@ -1928,7 +2074,8 @@
                         room: currentRoom,
                         action: 'change_fish_limit',
                         code,
-                        fish_limit: newLimit
+                        fish_limit: newLimit,
+                        fish_period: period
                     })
                 });
                 const data = await res.json();
@@ -1937,11 +2084,12 @@
                 }
 
                 roomConfig.fish_limit = data.fish_limit;
+                roomConfig.fish_period = normalizeFishPeriod(data.fish_period || period);
                 updateFishBadgeDisplay();
-                document.getElementById('modalFishLimit').value = data.fish_limit;
-                showToast(data.fish_limit === 999
+                syncFishLimitForm();
+                showToast(data.fish_limit >= 999
                     ? 'お魚を無制限にしました'
-                    : `お魚の上限を1日${data.fish_limit}匹に変更しました`);
+                    : `お魚の上限を「${data.fish_limit}匹 / ${FISH_PERIODS[roomConfig.fish_period].label}」に変更しました`);
             } catch (err) {
                 alert(err.message || '通信に失敗しました');
             }
@@ -2177,6 +2325,12 @@
                 const displayName = (!info.name || info.name === 'もふもふ広場' || info.name === '猫の散歩道')
                     ? '猫の散歩道' : info.name;
                 document.getElementById('headerTitle').textContent = `🐾 ${displayName}`;
+
+                // 管理者がお魚の上限を変えたら、ほかの参加者の画面にも反映する
+                if (Number.isInteger(Number(info.fish_limit))) roomConfig.fish_limit = Number(info.fish_limit);
+                roomConfig.fish_period = normalizeFishPeriod(info.fish_period);
+                updateFishBadgeDisplay();
+                if (modal.classList.contains('hidden')) syncFishLimitForm();
             } catch (_) {}
         }
 
@@ -2229,7 +2383,8 @@
                 roomConfig.max_cats = info.max_cats ?? 20;
                 roomConfig.fish_limit = Number.isInteger(Number(info.fish_limit))
                     ? Number(info.fish_limit) : 3;
-                document.getElementById('modalFishLimit').value = roomConfig.fish_limit;
+                roomConfig.fish_period = normalizeFishPeriod(info.fish_period);
+                syncFishLimitForm();
                 roomConfig.cat_addition_disabled = !!info.cat_addition_disabled;
                 updateCatAdditionUI();
                 updateFishBadgeDisplay();
@@ -2237,6 +2392,8 @@
                 await commentsPromise;
                 setInterval(fetchComments, 1200);
                 setInterval(refreshRoomTitle, 15000);
+                // 期間の区切り（毎時0分・0時など）をまたいだら残り数の表示を戻す
+                setInterval(updateFishBadgeDisplay, 30000);
             } catch (err) {
                 console.warn('部屋情報の読み込みに失敗しました。画面表示は維持します。', err);
             }
