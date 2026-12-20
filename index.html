@@ -1989,8 +1989,15 @@
                 return;
             }
             catManageList.innerHTML = '';
+            const visibleCount = comments.filter((item, index) =>
+                !leavingCatIds.has(String(item.id ?? `legacy-${index}`))).length;
+            if (visibleCount === 0) {
+                catManageList.innerHTML = '<div style="padding:10px; text-align:center; color:#888; font-size:0.75rem;">いま猫はいません</div>';
+                return;
+            }
             comments.forEach((item, index) => {
                 const id = String(item.id ?? `legacy-${index}`);
+                if (leavingCatIds.has(id)) return;
                 const div = document.createElement('div');
                 div.className = 'cat-manage-item';
                 const name = document.createElement('span');
@@ -2071,6 +2078,11 @@
             removeCatById(String(comments[index].id ?? `legacy-${index}`));
         };
 
+        // サヨナラ・解散のあと、設定画面に戻るまでの時間（猫が逃げ終わる0.5秒前）
+        const SETTINGS_RETURN_DELAY = 2100;
+        // 逃げている途中の猫。設定画面の一覧には出さない
+        const leavingCatIds = new Set();
+
         function removeCatById(id) {
             if (!isAdminCodeValid()) { alert('管理コードが違います。'); return; }
             if (isAnimating) return;
@@ -2082,14 +2094,20 @@
             isAnimating = true;
             modal.classList.add('hidden');
             fleeCat(catEl, idx);
+            // 設定画面は逃げ終わる0.5秒前に戻す（一覧からはこの時点で消しておく）
+            setTimeout(() => {
+                leavingCatIds.add(id);
+                updateCatManageList();
+                modal.classList.remove('hidden');
+            }, SETTINGS_RETURN_DELAY);
             setTimeout(() => {
                 const currentIndex = comments.findIndex((c, i) => String(c.id ?? `legacy-${i}`) === id);
                 if (currentIndex >= 0) comments.splice(currentIndex, 1);
+                leavingCatIds.delete(id);
                 isAnimating = false;
                 renderComments();
                 updateCatManageList();
                 saveToServer();
-                modal.classList.remove('hidden');
             }, 2600);
         }
 
@@ -2253,6 +2271,9 @@
                     document.body.appendChild(ghost);
                     return ghost;
                 });
+                // 猫がいるときは設定画面をいったん消して、逃げる様子を見せる
+                const hideSettings = oldCats.length > 0;
+                if (hideSettings) modal.classList.add('hidden');
 
                 const res = await fetch('/api/room_action', {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -2280,10 +2301,13 @@
                     }, 500);
                 });
                 showToast('猫たちがみんな帰りました 🐾');
+                // 個別のサヨナラと同じタイミングで設定画面に戻る
+                if (hideSettings) setTimeout(() => modal.classList.remove('hidden'), SETTINGS_RETURN_DELAY);
                 // 解散直後から新しい猫を追加できるようにする。
             } catch (err) {
                 isClearingCats = false;
                 document.querySelectorAll('.clear-cat-ghost').forEach(el => el.remove());
+                modal.classList.remove('hidden');
                 alert(err.message || '通信に失敗しました。もう一度試してください。');
             }
         });
