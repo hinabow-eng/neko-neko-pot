@@ -254,6 +254,29 @@ def index():
 
 
 # ==========================================
+# サイトのアイコン（ファビコン）
+# Google検索結果やブラウザのタブに出るアイコン。
+# 決まったファイルだけを配信し、ほかのファイルは公開しない。
+# ==========================================
+
+SITE_ICONS = {
+    'favicon.ico': 'image/x-icon',
+    'icon-192.png': 'image/png',
+    'apple-touch-icon.png': 'image/png',
+}
+
+
+@app.route('/<any("favicon.ico", "icon-192.png", "apple-touch-icon.png"):filename>')
+def serve_site_icon(filename):
+    # URLは変えず、1日ブラウザに保存（差し替えても1日で反映される）
+    return send_from_directory(
+        BASE_DIR, filename,
+        mimetype=SITE_ICONS[filename],
+        max_age=60 * 60 * 24
+    )
+
+
+# ==========================================
 # 猫画像の配信
 # neko_iconフォルダ内の画像を表示する
 # ==========================================
